@@ -15,4 +15,5 @@ def write_file(working_directory, file_path, content):
 
     with open(target_dir, "w") as file:
         file.write(content)
+        
     return f'Successfully wrote to "{file_path} ({len(content)} characters written)"'
