@@ -1,6 +1,6 @@
 import os
 import argparse
-from functions.call_function import available_functions
+from functions.call_function import available_functions, call_function
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -18,6 +18,7 @@ def main():
     parser.add_argument("user_prompt", type=str, help="User prompt")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     args = parser.parse_args()
+    function_results = []
 
     messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
 
@@ -32,7 +33,21 @@ def main():
 
     if response.function_calls != None:
         for function_call in response.function_calls:
-            print(f"Calling function: {function_call.name}({function_call.args})")
+            function_call_result = call_function(function_call)
+
+            if not function_call_result.parts:
+                raise Exception("function_call_result has empty parts list")
+            
+            if not function_call_result.parts[0].function_response:
+                raise Exception("first item of function_call_response's function_call.parts is empty")
+
+            if not function_call_result.parts[0].function_response.response:
+                raise Exception("function_call_result.parts[0].function_response.response is empty")
+            
+            function_results.append(function_call_result.parts[0])
+
+            if args.verbose:
+                print(f"-> {function_call_result.parts[0].function_response.response}")
     else:
         print(f"Response:\n{response.text}")
     
