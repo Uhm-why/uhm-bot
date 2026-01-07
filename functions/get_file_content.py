@@ -1,5 +1,6 @@
 import os
 from config import MAX_CHARS
+from google.genai import types
 
 def get_file_content(working_directory, file_path):
     if not os.path.isfile(os.path.join(working_directory, file_path)):
@@ -19,3 +20,17 @@ def get_file_content(working_directory, file_path):
             file_content_string += f'[...File "{file_path}" truncated at {MAX_CHARS} characters]'
 
     return file_content_string
+
+schema_get_file_content = types.FunctionDeclaration(
+    name="get_file_content",
+    description="Get contents of a file. If file is over the character limit set by the user, it will be truncated.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="The relative path from the current directory to the file that should be read (example: file.txt or directory/file.txt).",
+            ),
+        },
+    ),
+)
