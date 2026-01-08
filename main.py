@@ -22,34 +22,46 @@ def main():
 
     messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
 
-    response = client.models.generate_content(model='gemini-2.5-flash', contents=messages, config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt, temperature=0))
-    if response.usage_metadata == None:
-        raise RuntimeError("Usage metadata is empty")
+    for _ in range(20):
+        response = client.models.generate_content(model='gemini-2.5-flash', contents=messages, config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt, temperature=0))
+
+        if response.candidates != None:
+            for content in response.candidates:
+                messages.append(content)
+
+        if response.usage_metadata == None:
+            raise RuntimeError("Usage metadata is empty")
     
-    if args.verbose:
-        print(f"User prompt: {args.user_prompt}")
-        print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
-        print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+        if args.verbose:
+            print(f"User prompt: {args.user_prompt}")
+            print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+            print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
 
-    if response.function_calls != None:
-        for function_call in response.function_calls:
-            function_call_result = call_function(function_call)
+        if response.function_calls != None:
+            for function_call in response.function_calls:
+                function_call_result = call_function(function_call)
 
-            if not function_call_result.parts:
-                raise Exception("function_call_result has empty parts list")
+                if not function_call_result.parts:
+                    raise Exception("function_call_result has empty parts list")
             
-            if not function_call_result.parts[0].function_response:
-                raise Exception("first item of function_call_response's function_call.parts is empty")
+                if not function_call_result.parts[0].function_response:
+                    raise Exception("first item of function_call_response's function_call.parts is empty")
 
-            if not function_call_result.parts[0].function_response.response:
-                raise Exception("function_call_result.parts[0].function_response.response is empty")
+                if not function_call_result.parts[0].function_response.response:
+                    raise Exception("function_call_result.parts[0].function_response.response is empty")
             
-            function_results.append(function_call_result.parts[0])
+                function_results.append(function_call_result.parts[0])
 
-            if args.verbose:
-                print(f"-> {function_call_result.parts[0].function_response.response}")
+                if args.verbose:
+                    print(f"-> {function_call_result.parts[0].function_response.response}")
+                
+                messages.append(types.Content(role="user", parts=function_results))
+        else:
+            print(f"Response:\n{response.text}")
+            break
     else:
-        print(f"Response:\n{response.text}")
+        print("Error: Model did not return a final response after 20 iterations")
+        exit(1)
     
 
 if __name__ == "__main__":
